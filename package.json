@@ -1,0 +1,28 @@
+{
+  "name": "shatilov-estate",
+  "version": "1.0.0",
+  "description": "Усадьба Шатилова — 3D-симулятор строительства",
+  "main": "main.js",
+  "author": "Shatilov Estate",
+  "scripts": {
+    "prep": "node prep.js",
+    "start": "npm run prep && electron .",
+    "dist:win": "npm run prep && electron-builder --win portable",
+    "apk": "npm run prep && npx cap add android && npx cap sync android && cd android && gradlew assembleDebug"
+  },
+  "devDependencies": {
+    "three": "0.128.0",
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3",
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/cli": "^6.1.0",
+    "@capacitor/android": "^6.1.0"
+  },
+  "build": {
+    "appId": "ru.shatilov.estate",
+    "productName": "Усадьба Шатилова",
+    "files": ["main.js", "www/**/*"],
+    "directories": { "output": "dist" },
+    "win": { "target": "portable", "artifactName": "Usadba-Shatilova.exe" }
+  }
+}

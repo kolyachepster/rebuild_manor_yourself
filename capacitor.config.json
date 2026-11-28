@@ -1,0 +1,6 @@
+{
+  "appId": "ru.shatilov.estate",
+  "appName": "Усадьба Шатилова",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
