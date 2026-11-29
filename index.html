@@ -39,11 +39,13 @@ button.s{background:#3a2d1e;color:var(--ink);border:1px solid var(--bd)}button:d
 #fctl{position:absolute;right:8px;top:calc(140px + env(safe-area-inset-top,0px));flex-direction:column;gap:4px}
 [data-m=walk] #jump,[data-m=walk] #lad.on,[data-m=walk] #lrm.on{display:block}[data-m=walk] #fctl.on{display:flex}
 body.pc #joy{display:none!important}
+#thr{position:absolute;left:8px;top:calc(132px + env(safe-area-inset-top,0px));padding:8px 12px;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+[data-m=walk] #thr.on{display:block}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="ui">
  <div id="top"><span>💰 <b id="rub"></b> ₽</span><span>📅 День <b id="day"></b></span><span id="stg"></span></div>
- <div id="joy" class="wk"><div id="knob"></div></div><button id="act"></button><button id="jump" class="wk">⤒ Прыжок</button><button id="lad" class="wk s"></button><button id="lrm" class="wk s">🪜 Убрать</button><div id="fctl" class="wk"><button id="rot" class="s">↻ Повернуть</button><button id="cnl" class="s">✖ Отмена</button></div><button id="menu" class="wk s">☰ Меню</button><div id="cross" class="wk"></div><div id="hud"></div><div id="toast"></div>
+ <div id="joy" class="wk"><div id="knob"></div></div><button id="act"></button><button id="jump" class="wk">⤒ Прыжок</button><button id="lad" class="wk s"></button><button id="lrm" class="wk s">🪜 Убрать</button><button id="thr" class="wk s">🗑 Выбросить</button><div id="fctl" class="wk"><button id="rot" class="s">↻ Повернуть</button><button id="cnl" class="s">✖ Отмена</button></div><button id="menu" class="wk s">☰ Меню</button><div id="cross" class="wk"></div><div id="hud"></div><div id="toast"></div>
  <div class="pn" id="itx"><div id="itt"></div><button id="iskip" class="s">Пропустить</button></div>
  <div class="pn" id="dock"><div id="hmsg" class="hint"></div><div class="inv" id="inv"></div><div id="buildlist"></div><div id="ord" class="hint"></div>
   <button id="bh">🏹 Охота</button><button id="bw" class="s">Ждать день</button><button id="bc" class="s">Закрыть</button><button id="br" class="s">Заново</button></div>
@@ -749,9 +751,48 @@ function putGo(){S.fur.push({k:PL.k,x:PL.x,z:PL.z,r:PL.r,room:PL.room||roomKey()
 function cancelPut(){if(!PL)return;sc.remove(PL.g);if(PL.mv)S.inv[PL.k]=(S.inv[PL.k]||0)+1;PL=null;save()}
 function furnPanel(){const room=roomKey(),allowed=room==='carriage'?['f_cart','f_feed','f_shelf','f_chest']:room==='granary'?['f_bin','f_sack','f_barrel','f_scale','f_shelf','f_chest']:room==='wing'?['f_bed','f_wardrobe','f_table','f_chair','f_sofa','f_rug']:['f_table','f_chair','f_bed','f_wardrobe','f_sofa','f_rug'];
  const own=allowed.filter(f=>S.inv[f]>0),p=$('#fur');document.body.dataset.dock=1;p.style.display='block';
- p.innerHTML='<h2>'+(roomKey()==='carriage'?'Обустройство каретной':roomKey()==='granary'?'Обустройство зерносклада':roomKey()==='wing'?'Гостевые комнаты':'Мебель главного дома')+'</h2><div class="hint">'+(roomKey()==='carriage'?'Здесь размещают экипажи и инвентарь для ухода за ними. ':roomKey()==='granary'?'Здесь размещают закрома, мешки, бочки, весы и стеллажи для хранения зерна. ':'')+'Выберите предмет, затем смотрите, куда поставить. ↻ — повернуть. Чтобы переставить или убрать вещь, наведите на неё прицел.</div>'+own.map(k=>`<div class="row"><img src="${icon(k)}"><div class="n">${FUR_D[k].n} ×${S.inv[k]}</div><button data-k="${k}">Поставить</button></div>`).join('')+'<button class="s" id="fclose">Закрыть</button>';
- p.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{closeFur();startPut(b.dataset.k,false,0)});$('#fclose').onclick=closeFur}
+ p.innerHTML='<h2>'+(roomKey()==='carriage'?'Обустройство каретной':roomKey()==='granary'?'Обустройство зерносклада':roomKey()==='wing'?'Гостевые комнаты':'Мебель главного дома')+'</h2><div class="hint">'+(roomKey()==='carriage'?'Здесь размещают экипажи и инвентарь для ухода за ними. ':roomKey()==='granary'?'Здесь размещают закрома, мешки, бочки, весы и стеллажи для хранения зерна. ':'')+'Выберите предмет, затем смотрите, куда поставить. ↻ — повернуть. Чтобы переставить или убрать вещь, наведите на неё прицел.</div>'+own.map(k=>`<div class="row"><img src="${icon(k)}"><div class="n">${FUR_D[k].n} ×${S.inv[k]}</div><button data-k="${k}">Поставить</button><button class="s" data-del="${k}" title="Бросить на пол">🗑</button></div>`).join('')+'<button class="s" id="fclose">Закрыть</button>';
+ p.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{closeFur();startPut(b.dataset.k,false,0)});p.querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>{const k=b.dataset.del;if(S.inv[k]>0){S.inv[k]--;closeFur();dropFurn(k,0)}});$('#fclose').onclick=closeFur}
 function closeFur(){$('#fur').style.display='none';delete document.body.dataset.dock}
+
+/* ===== Выбросить предмет ===== */
+let lastThr='',dInit=0;const DRG=new THREE.Group();sc.add(DRG);
+const dropName=d=>d.f?FUR_D[d.k].n:(PAL[d.k]?PAL[d.k][2]:d.k);
+function rebuildDrops(){while(DRG.children.length)DRG.remove(DRG.children[0]);(S.drops||[]).forEach(d=>{let m;
+ if(d.f){m=MK[d.k]();m.rotation.y=d.r||0}else{if(!HLD[d.k])return;m=HLD[d.k].clone();m.visible=true;m.rotation.set(0,d.r||0,0)}
+ m.position.set(d.x,d.y+(d.f?.01:.12),d.z);DRG.add(m)})}
+function addDrop(o){S.drops=S.drops||[];const t=!o.f&&S.drops.find(d=>!d.f&&d.k==o.k&&Math.hypot(d.x-o.x,d.z-o.z)<.8&&Math.abs(d.y-o.y)<1);
+ if(t)t.n+=o.n;else S.drops.push(Object.assign({n:1,r:Math.random()*6.28},o));rebuildDrops();save()}
+function dropAhead(dist){const d=new THREE.Vector3();cam.getWorldDirection(d);d.y=0;if(d.lengthSq()<1e-4)d.set(0,0,-1);d.normalize();
+ const x=W.x+d.x*dist,z=W.z+d.z*dist;return{x,z,y:H(x,z,W.y)}}
+function dropFurn(k,r){const q=dropAhead(2.4);addDrop({k,f:1,n:1,x:q.x,y:q.y,z:q.z,r:r||0});toast('Брошено на пол: '+FUR_D[k].n+' — можно подобрать')}
+function nearDrop(){if(!dInit){dInit=1;rebuildDrops()}let b=null,bd=2.3;(S.drops||[]).forEach(d=>{const x=Math.hypot(d.x-W.x,d.z-W.z);if(x<bd&&Math.abs(d.y-W.y)<2.5){bd=x;b=d}});return b}
+function pickDrop(){const d=ACT.dr;if(!d||!S.drops||!S.drops.includes(d))return false;
+ if(d.f){S.inv[d.k]=(S.inv[d.k]||0)+1;S.drops.splice(S.drops.indexOf(d),1);rebuildDrops();save();toast('Подобрано: '+FUR_D[d.k].n+' — в инвентаре');return true}
+ const h=S.hand;if(h&&h.it!=d.k){toast('Руки заняты: сначала положи или выбрось то, что несёшь');return false}
+ const cur=h?h.n:0,t=Math.min((HC[d.k]||1)-cur,d.n);if(t<=0){toast('Больше не унести');return false}
+ S.hand={it:d.k,n:cur+t};d.n-=t;if(d.n<=0)S.drops.splice(S.drops.indexOf(d),1);rebuildDrops();save();return true}
+function dropGo(){
+ if(mode!='walk'||document.body.dataset.dock||CL.on)return;
+ if(PL){
+  if(!PL.mv)return;
+  const k=PL.k,r=PL.r;sc.remove(PL.g);PL=null;dropFurn(k,r);return}
+ const h=S.hand;if(!h)return;
+ const liquid=h.it=='water'||h.it=='mortar',nm=h.it=='mortar'?'раствор':h.it=='water'?'вода':PAL[h.it][2],src=HLD[h.it];
+ let lx=0,lz=0;
+ if(src){
+  const m=src.clone(),p=new THREE.Vector3(),d=new THREE.Vector3(),q=new THREE.Quaternion();
+  src.getWorldPosition(p);cam.getWorldDirection(d);cam.getWorldQuaternion(q);
+  m.visible=true;m.quaternion.premultiply(q);m.position.copy(p);sc.add(m);
+  d.y=0;if(d.lengthSq()<1e-4)d.set(0,0,-1);d.normalize();
+  const x0=p.x,y0=p.y,z0=p.z;lx=x0+d.x*3.2;lz=z0+d.z*3.2;
+  const gh=H(lx,lz,W.y);
+  anim(.8,e=>{const x=x0+d.x*3.2*e,z=z0+d.z*3.2*e;m.position.set(x,y0+(gh+.12-y0)*e+Math.sin(Math.PI*e)*.9,z);m.rotation.x+=.18;m.rotation.z+=.12},()=>{sc.remove(m);if(!liquid)addDrop({k:h.it,n:h.n,x:lx,y:gh,z:lz})})}
+ else if(!liquid){const q=dropAhead(2);addDrop({k:h.it,n:h.n,x:q.x,y:q.y,z:q.z})}
+ S.hand=null;save();
+ toast(h.it=='water'?'Вода вылита':h.it=='mortar'?'Раствор выброшен':'Брошено на пол: '+nm+' ×'+h.n+' — можно подобрать');
+}
+$('#thr').onpointerdown=e=>{e.preventDefault();dropGo()};
 $('#jump').onpointerdown=e=>{e.preventDefault();jumpGo()};$('#lad').onpointerdown=e=>{e.preventDefault();ladGo()};$('#lrm').onpointerdown=e=>{e.preventDefault();ladRm()};
 $('#rot').onpointerdown=e=>{e.preventDefault();if(PL)PL.r+=PI/12};$('#cnl').onpointerdown=e=>{e.preventDefault();cancelPut()};
 
@@ -777,6 +818,7 @@ function walkTick(dt){const jx=clamp(JX+KX,-1,1),jy=clamp(JY+KY,-1,1);doorAnim(d
  if(sg>=1&&sg<=7){key=STG[sg-1];st=ST[key]}
  const hall=inAnyHouse(),pk=hall&&!PL?pickAt():null,own=Object.keys(FUR_D).filter(f=>S.inv[f]>0);
  if(PL){k='put';l='📍 Поставить'}
+ else if(!CL.on&&(ACT.dr=nearDrop())){k='drop';l='✋ Подобрать: '+dropName(ACT.dr)+(ACT.dr.n>1?' ×'+ACT.dr.n:'')}
  else if(dm<3.5&&!CL.on){k='mail';l='✉ Почта'}
  else if((na=nearAct())){k=na.k;l=na.l;if(na.item)ACT.item=na.item;if(na.wid)ACT.wid=na.wid}
  else if(!CL.on&&W.y<WT-.5&&(ACT.door=doorNear())){k='door';l=ACT.door.d.t?'🚪 Закрыть дверь':'🚪 Открыть дверь'}
@@ -802,8 +844,10 @@ function walkTick(dt){const jx=clamp(JX+KX,-1,1),jy=clamp(JY+KY,-1,1);doorAnim(d
  if(hall&&!own.length&&!S.fur.length&&!fHint){fHint=1;toast('Мебель заказывается на почте (✉ у ворот) — расставляйте её свободно',5000)}
  updateInteriorCutaway();
  const fc=PL?'wk on':'wk';if(fc!=lastFC){lastFC=fc;$('#fctl').className=fc}
+ {const tv=PL?(PL.mv?'🗑 Выбросить вещь':''):S.hand?'🗑 Выбросить':'',tl=tv?tv+(PC?' [Q]':''):'';if(tl!=lastThr){lastThr=tl;const b=$('#thr');b.className=tl?'wk on':'wk';b.textContent=tl}}
  ladUI();if(h!=lastH){lastH=h;$('#hud').style.display=h?'block':'none';$('#hud').innerHTML=h}}
 function actGo(){if(mode!='walk')return;const k=ACT.k;
+ if(k=='drop')return pickDrop();
  if(k=='mail')post();else if(['take','water','pour','mix','scoop','smear','wk'].includes(k))return doAct(k);else if(k=='lay')return layPiece();else if(k=='extra')return buildExtraStep(ACT.extraKey);
  else if(k=='fnd'){const miss=Object.entries(NEED).filter(([q,v])=>have(q)<v);if(!miss.length)foundation();else toast('Для фундамента не хватает: '+miss.map(([q,v])=>PAL[q][2]+' '+have(q)+' из '+v).join(', ')+'. Закажи на почте (заказ едет 3 дня) или положи материал обратно на поддон',6000)}
  else if(k=='door'){const d=ACT.door?.d;if(d){d.t=d.t?0:1;if(ACT.door.main&&d.t&&Math.abs(W.x)<1.3&&Math.abs(W.z+14.5)<.9)return toast('Отойдите от створок, чтобы открыть дверь')}}
@@ -819,7 +863,7 @@ function jm(e){const r=jy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2
 jy.onpointerdown=e=>{jid=e.pointerId;jy.setPointerCapture(jid);jm(e)};jy.onpointermove=e=>{if(e.pointerId==jid)jm(e)};jy.onpointerup=jy.onpointercancel=()=>{jid=null;JX=JY=0;kn.style.transform='none'};
 const kk={};let lastKey=0;function kc(){KX=(kk.KeyD||kk.ArrowRight?1:0)-(kk.KeyA||kk.ArrowLeft?1:0);KY=(kk.KeyW||kk.ArrowUp?1:0)-(kk.KeyS||kk.ArrowDown?1:0)}
 onkeydown=e=>{if(['Space','Tab','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(!PC&&e.code.startsWith('Key')){PC=true;document.body.classList.add('pc')}kk[e.code]=1;kc();
- if(e.code=='KeyE'){const n=performance.now();if(!e.repeat||n-lastKey>190){lastKey=n;actGo()}}if(e.code=='Space'&&!e.repeat)jumpGo();if(e.code=='KeyF'&&!e.repeat)ladGo();if(e.code=='KeyG'&&!e.repeat)ladRm();if(e.code=='KeyR'&&PL)PL.r+=PI/12;
+ if(e.code=='KeyE'){const n=performance.now();if(!e.repeat||n-lastKey>190){lastKey=n;actGo()}}if(e.code=='Space'&&!e.repeat)jumpGo();if(e.code=='KeyF'&&!e.repeat)ladGo();if(e.code=='KeyG'&&!e.repeat)ladRm();if(e.code=='KeyQ'&&!e.repeat)dropGo();if(e.code=='KeyR'&&PL)PL.r+=PI/12;
  if((e.code=='KeyM'||e.code=='Tab')&&mode=='walk'){document.exitPointerLock&&document.exitPointerLock();menu()}};onkeyup=e=>{kk[e.code]=0;kc()};
 // Каталог строительства: сметы по каждому зданию и каждому отдельному этапу.
 const materialName=k=>ITEMS.find(x=>x[0]===k)?.[1]||k;
